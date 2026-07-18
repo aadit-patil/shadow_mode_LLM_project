@@ -1,0 +1,8 @@
+bin/
+dist/
+*.exe
+.env
+.idea/
+.vscode/
+coverage.out
+configs/config.local.secrets.yaml

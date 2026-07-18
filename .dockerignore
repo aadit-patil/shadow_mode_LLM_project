@@ -1,0 +1,13 @@
+.git
+.github
+.env
+bin/
+dist/
+*.exe
+.idea/
+.vscode/
+coverage.out
+sample_logs.log
+README.md
+docker-compose.yml
+**/*_test.go

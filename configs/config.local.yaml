@@ -1,0 +1,53 @@
+# Local run — llama primary + deepseek candidate (restored).
+server:
+  addr: ":8081"
+
+logging:
+  format: "pretty"
+
+inference:
+  base_url: "https://inference.do-ai.run/v1"
+  primary_timeout_ms: 60000
+  candidate_timeout_ms: 120000
+
+  # --- ACTIVE ---
+  primary_bearer_token: "${PRIMARY_MODEL_ACCESS_KEY}"
+  primary_model: "llama3.3-70b-instruct"
+  candidate_bearer_token: "${CANDIDATE_MODEL_ACCESS_KEY}"
+  candidate_model: "deepseek-r1-distill-llama-70b"
+
+  # --- PREVIOUS: llama + llama (same model shadow) ---
+  # primary_bearer_token: "${PRIMARY_MODEL_ACCESS_KEY}"
+  # primary_model: "llama3.3-70b-instruct"
+  # candidate_bearer_token: "${PRIMARY_MODEL_ACCESS_KEY}"
+  # candidate_model: "llama3.3-70b-instruct"
+
+  # --- PREVIOUS: deepseek primary only ---
+  # primary_bearer_token: "${CANDIDATE_MODEL_ACCESS_KEY}"
+  # primary_model: "deepseek-r1-distill-llama-70b"
+  # candidate_bearer_token: ""
+  # candidate_model: ""
+
+# Client-facing primary LLM worker pool (sync reply + backpressure).
+primary_pool:
+  workers: 8
+  queue_size: 64   # when full → HTTP 503 to client
+
+shadow:
+  enabled: true
+  sample_rate: 1.0
+  queue_size: 1024
+  workers: 2
+  max_retries: 1
+
+postgres:
+  enabled: false
+
+eval:
+  strategy: "output_verification"
+  log_enabled: true
+  log_matches: true
+  log_mismatches: true
+  match_log_level: "info"
+  mismatch_log_level: "warn"
+  pretty: true

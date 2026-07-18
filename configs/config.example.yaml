@@ -1,0 +1,45 @@
+server:
+  addr: ":8080"
+
+logging:
+  format: "pretty"   # or "json"
+
+inference:
+  base_url: "https://inference.do-ai.run/v1"
+  primary_timeout_ms: 60000
+  candidate_timeout_ms: 120000
+
+  # Active A/B pairing
+  primary_bearer_token: "${PRIMARY_MODEL_ACCESS_KEY}"
+  candidate_bearer_token: "${CANDIDATE_MODEL_ACCESS_KEY}"
+  primary_model: "llama3.3-70b-instruct"
+  candidate_model: "deepseek-r1-distill-llama-70b"
+
+  # Promote candidate → primary (comment Active, uncomment):
+  # primary_bearer_token: "${CANDIDATE_MODEL_ACCESS_KEY}"
+  # primary_model: "deepseek-r1-distill-llama-70b"
+  # candidate_bearer_token: "..."
+  # candidate_model: "next-challenger-model"
+
+primary_pool:
+  workers: 8
+  queue_size: 64   # full → HTTP 503 backpressure
+
+shadow:
+  enabled: true          # set false to serve primary only (no candidate needed)
+  sample_rate: 1.0
+  queue_size: 1024
+  workers: 4
+  max_retries: 2
+
+postgres:
+  enabled: false
+
+eval:
+  strategy: "output_verification"
+  log_enabled: true
+  log_matches: true
+  log_mismatches: true
+  match_log_level: "info"
+  mismatch_log_level: "warn"
+  pretty: true

@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shadow
+      POSTGRES_PASSWORD: shadow
+      POSTGRES_DB: shadow_eval
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations/001_eval_records.sql:/docker-entrypoint-initdb.d/001_eval_records.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shadow -d shadow_eval"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  gateway:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      PRIMARY_MODEL_ACCESS_KEY: ${PRIMARY_MODEL_ACCESS_KEY}
+      CANDIDATE_MODEL_ACCESS_KEY: ${CANDIDATE_MODEL_ACCESS_KEY}
+    volumes:
+      - ./configs/config.yaml:/app/configs/config.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

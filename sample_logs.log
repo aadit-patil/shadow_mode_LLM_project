@@ -1,0 +1,88 @@
+# Sample logs — Shadow Mode LLM Evaluator
+# Reference captures from local runs against DigitalOcean Inference.
+# Prompt used in both cases:
+#   POST /v1/chat/completions
+#   {"messages":[{"role":"user","content":"What is the capital of France?"}],"max_tokens":100}
+#
+# Start gateway:
+#   set -a && source .env && set +a
+#   go run ./cmd/shadow-gateway -config configs/config.local.yaml
+
+################################################################################
+# EXAMPLE 1 — MATCH
+# primary  = llama3.3-70b-instruct
+# candidate = llama3.3-70b-instruct  (same model sanity check)
+################################################################################
+
+time=2026-07-18T06:05:09.441Z level=INFO msg="strategy1 logging-only mode; postgres (strategy2) disabled"
+time=2026-07-18T06:05:09.441Z level=INFO msg="shadow gateway listening" addr=:8081 primary_model=llama3.3-70b-instruct candidate_model=llama3.3-70b-instruct shadow_enabled=true log_format=pretty config=configs/config.local.yaml
+
+time=2026-07-18T06:05:18.513Z level=INFO msg="primary request received" request_id=87362012-bf7e-483d-8869-f4befe67ec44 primary_model=llama3.3-70b-instruct candidate_model=llama3.3-70b-instruct message_count=1 max_tokens=100 max_completion_tokens=<nil> user_prompt_preview="What is the capital of France?"
+time=2026-07-18T06:05:20.521Z level=INFO msg="primary inference completed" request_id=87362012-bf7e-483d-8869-f4befe67ec44 primary_model=llama3.3-70b-instruct status=200 latency_ms=2007 finish_reason=stop tokens=42+8 primary_preview="The capital of France is Paris."
+time=2026-07-18T06:05:20.521Z level=INFO msg="shadow job appended to queue" request_id=87362012-bf7e-483d-8869-f4befe67ec44 queue=0/1024 candidate_model=llama3.3-70b-instruct
+time=2026-07-18T06:05:20.521Z level=INFO msg="shadow job enqueue attempted" request_id=87362012-bf7e-483d-8869-f4befe67ec44 enqueued=true candidate_model=llama3.3-70b-instruct primary_ms=2007
+time=2026-07-18T06:05:20.521Z level=INFO msg="shadow worker picked job" request_id=87362012-bf7e-483d-8869-f4befe67ec44 primary_model=llama3.3-70b-instruct candidate_model=llama3.3-70b-instruct primary_latency_ms=2007 primary_preview="The capital of France is Paris." queue_wait_ms=0
+time=2026-07-18T06:05:20.522Z level=INFO msg="candidate inference attempt" request_id=87362012-bf7e-483d-8869-f4befe67ec44 candidate_model=llama3.3-70b-instruct attempt=1 max_attempts=2
+time=2026-07-18T06:05:21.885Z level=INFO msg="candidate inference completed" request_id=87362012-bf7e-483d-8869-f4befe67ec44 candidate_model=llama3.3-70b-instruct status=200 latency_ms=1362 finish_reason=stop tokens=42+8 candidate_preview="The capital of France is Paris." primary_preview="The capital of France is Paris."
+time=2026-07-18T06:05:21.885Z level=INFO msg="eval match" request_id=87362012-bf7e-483d-8869-f4befe67ec44 primary_ms=2007 candidate_ms=1362
+
+═════════════════════════ SHADOW EVAL · MATCH ══════════════════════════
+  request_id:      87362012-bf7e-483d-8869-f4befe67ec44
+  strategy:        output_verification
+  match:           MATCH
+─────────────────────────────── PRIMARY ────────────────────────────────
+  model:           llama3.3-70b-instruct
+  latency:         2007 ms
+  ┌─ output
+  │ The capital of France is Paris.
+  └─
+────────────────────────────── CANDIDATE ───────────────────────────────
+  model:           llama3.3-70b-instruct
+  latency:         1362 ms
+  ┌─ output
+  │ The capital of France is Paris.
+  └─
+════════════════════════════════════════════════════════════════════════
+
+
+################################################################################
+# EXAMPLE 2 — MISMATCH
+# primary  = llama3.3-70b-instruct
+# candidate = deepseek-r1-distill-llama-70b  (default config.local.yaml)
+################################################################################
+
+time=2026-07-18T05:50:20.785Z level=INFO msg="strategy1 logging-only mode; postgres (strategy2) disabled"
+time=2026-07-18T05:50:20.785Z level=INFO msg="shadow gateway listening" addr=:8081 primary_model=llama3.3-70b-instruct candidate_model=deepseek-r1-distill-llama-70b shadow_enabled=true log_format=pretty
+
+time=2026-07-18T05:50:29.845Z level=INFO msg="primary request received" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd primary_model=llama3.3-70b-instruct candidate_model=deepseek-r1-distill-llama-70b message_count=1 max_tokens=100 max_completion_tokens=<nil> user_prompt_preview="What is the capital of France?"
+time=2026-07-18T05:50:31.798Z level=INFO msg="primary inference completed" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd primary_model=llama3.3-70b-instruct status=200 latency_ms=1952 finish_reason=stop tokens=42+8 primary_preview="The capital of France is Paris."
+time=2026-07-18T05:50:31.798Z level=INFO msg="shadow job appended to queue" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd queue=0/1024 candidate_model=deepseek-r1-distill-llama-70b
+time=2026-07-18T05:50:31.798Z level=INFO msg="shadow job enqueue attempted" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd enqueued=true candidate_model=deepseek-r1-distill-llama-70b primary_ms=1952
+time=2026-07-18T05:50:31.798Z level=INFO msg="shadow worker picked job" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd primary_model=llama3.3-70b-instruct candidate_model=deepseek-r1-distill-llama-70b primary_latency_ms=1952 primary_preview="The capital of France is Paris." queue_wait_ms=0
+time=2026-07-18T05:50:31.798Z level=INFO msg="candidate inference attempt" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd candidate_model=deepseek-r1-distill-llama-70b attempt=1 max_attempts=2
+time=2026-07-18T05:50:36.621Z level=INFO msg="candidate inference completed" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd candidate_model=deepseek-r1-distill-llama-70b status=200 latency_ms=4821 finish_reason=length tokens=12+100 candidate_preview="Okay, so I need to figure out the capital of France. Hmm, I'm pretty sure I know…" primary_preview="The capital of France is Paris."
+time=2026-07-18T05:50:36.621Z level=WARN msg="eval mismatch" request_id=80d0219d-fa9d-4c70-9732-590e900d73fd primary_ms=1952 candidate_ms=4821
+
+════════════════════════ SHADOW EVAL · MISMATCH ════════════════════════
+  request_id:      80d0219d-fa9d-4c70-9732-590e900d73fd
+  strategy:        output_verification
+  match:           MISMATCH
+─────────────────────────────── PRIMARY ────────────────────────────────
+  model:           llama3.3-70b-instruct
+  latency:         1952 ms
+  ┌─ output
+  │ The capital of France is Paris.
+  └─
+────────────────────────────── CANDIDATE ───────────────────────────────
+  model:           deepseek-r1-distill-llama-70b
+  latency:         4821 ms
+  ┌─ output
+  │ Okay, so I need to figure out the capital of France. Hmm, I'm pretty
+  │ sure I know this, but let me think through it to make sure I'm not
+  │ making a mistake. I remember learning about countries and their
+  │ capitals in school, but sometimes I get confused with other European
+  │ capitals. Let's see, France is a country in Western Europe, right? I
+  │ know Paris is a famous city there, known for landmarks like the
+  │ Eiffel Tower and the Louvre Museum. But wait
+  └─
+════════════════════════════════════════════════════════════════════════
