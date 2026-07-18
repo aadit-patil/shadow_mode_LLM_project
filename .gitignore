@@ -2,6 +2,7 @@ bin/
 dist/
 *.exe
 .env
+.env.deploy
 .idea/
 .vscode/
 coverage.out
